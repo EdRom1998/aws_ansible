@@ -1,0 +1,69 @@
+---
+- name: Build WAR on maven
+  hosts: maven
+  become: yes
+  vars:
+    build_dir: /opt/edu_ansible
+    war_local_dest: /tmp/JenkinsWar.war
+
+  tasks:
+    - name: install packages
+      apt:
+        name:
+          - maven
+          - git
+          - python3
+          - openjdk-17-jdk
+        state: present
+
+    - name: Clean build dir
+      file:
+        path: /opt/edu_ansible
+        state: absent
+
+    - name: Create build dir
+      file:
+        path: /opt/edu_ansible
+        state: directory
+
+    - name: Clone and build WAR
+      shell: |
+        cd /opt/edu_ansible
+        git clone https://github.com/sivajavatechie/JenkinsWar .
+        mvn package -DskipTests
+
+    - name: Fetch WAR to control node
+      fetch:
+        src: /opt/edu_ansible/target/JenkinsWar.war
+        dest: /tmp/JenkinsWar.war
+        flat: yes
+
+- name: Deploy WAR on tomcat
+  hosts: tomcat
+  become: true
+
+  tasks:
+    - name: install packages
+      apt:
+        name:
+          - tomcat9
+          - openjdk-17-jre-headless
+        state: present
+
+    - name: Ensure Tomcat started and enabled
+      service:
+        name: tomcat9
+        state: started
+        enabled: yes
+
+    - name: Copy WAR to webapps
+      copy:
+        src: "{{ hostvars[groups['maven'][0]]['war_local_dest'] }}"
+        dest: /var/lib/tomcat9/webapps/JenkinsWar.war
+        owner: tomcat
+        group: tomcat
+
+    - name: Restart Tomcat
+      service:
+        name: tomcat9
+        state: restarted

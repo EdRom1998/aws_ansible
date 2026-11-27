@@ -1,0 +1,54 @@
+---
+- name: Create nods AWS
+  hosts: localhost
+  connection: local
+
+  vars:
+    aws_region: eu-central-1
+    aws_profile: default
+
+    ec2_ami: ami-test
+    ec2_instance_type: test
+    ec2_key_name: my-aws-key
+    ec2_security_group: sg-test
+    ec2_subnet_id: subnet-test
+    project_tag: edu-ansible
+
+  tasks:
+    - name: build
+      amazon.aws.ec2_instance:
+        name: build-node
+        image_id: "{{ ec2_ami }}"
+        instance_type: "{{ ec2_instance_type }}"
+        key_name: "{{ ec2_key_name }}"
+        security_group: "{{ ec2_security_group }}"
+        vpc_subnet_id: "{{ ec2_subnet_id }}"
+        region: "{{ aws_region }}"
+        profile: "{{ aws_profile }}"
+        wait: true
+        tags:
+          Role: maven
+          Project: "{{ project_tag }}"
+      register: build_ec2
+
+    - name: start prod node
+      amazon.aws.ec2_instance:
+        name: prod-node
+        image_id: "{{ ec2_ami }}"
+        instance_type: "{{ ec2_instance_type }}"
+        key_name: "{{ ec2_key_name }}"
+        security_group: "{{ ec2_security_group }}"
+        vpc_subnet_id: "{{ ec2_subnet_id }}"
+        region: "{{ aws_region }}"
+        profile: "{{ aws_profile }}"
+        wait: true
+        tags:
+          Role: tomcat
+          Project: "{{ project_tag }}"
+      register: prod_ec2
+
+    - name: Show created instances
+      debug:
+        msg:
+          - "Build node: {{ build_ec2.instances[0].public_ip_address }} ({{ build_ec2.instances[0].instance_id }})"
+          - "Prod node:  {{ prod_ec2.instances[0].public_ip_address }} ({{ prod_ec2.instances[0].instance_id }})"
