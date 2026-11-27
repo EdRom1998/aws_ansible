@@ -48,8 +48,3 @@
           Project: "{{ project_tag }}"
       register: prod_ec2
 
-    - name: Show created instances
-      debug:
-        msg:
-          - "Build node: {{ build_ec2.instances[0].public_ip_address }} ({{ build_ec2.instances[0].instance_id }})"
-          - "Prod node:  {{ prod_ec2.instances[0].public_ip_address }} ({{ prod_ec2.instances[0].instance_id }})"
